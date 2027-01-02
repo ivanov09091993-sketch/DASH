@@ -5,7 +5,7 @@
 
 ## 0. Продукт и жёсткие ограничения
 - Один **автономный HTML-файл** (библиотеки вшиты). Ничего не устанавливается, нет внешних запросов, работает офлайн.
-- Замороженный эталон: `3.24.35.html` (см. `work/reference.json`); актуальный выпуск — `3.24.46.html` (встроенный конвертер library 1.7 в `#converter-src`; отдельный файл `Конвертер library 1.3.html` не менялся).
+- Замороженный эталон и актуальный выпуск: `3.24.47.html` (см. `work/reference.json`; предыдущий эталон — `3.24.35.html`; встроенный конвертер library 1.7 в `#converter-src`; отдельный файл `Конвертер library 1.3.html` не менялся).
 - **Каждый запрос пользователя = НОВЫЙ файл версии** (`3.24.36.html`, …). Никогда не перезаписывай выданные файлы и эталоны.
 - `library.json`: шифрование AES-256-GCM + PBKDF2 (100k, SHA-256), обёртка `{encrypted:true,version:'1.0',createdAt,algorithm,data}` **без сжатия**; открывается зрителями 3.7.4+. Пароль ≥4 символа; имя файла спрашивается/задаётся полем.
 - Сохранённая копия («Сохранить дашборд») открывается в окне выбора режима, аналитик скрыт, ровно одна рабочая «База отчётов», встроенные план/категории выживают; пустой план из json не затирает текущий.
@@ -16,10 +16,10 @@
 1. НЕ читай файл целиком. Ищи якоря grep/`str.find`, проверяй `count==1`.
 2. Пиши патч-скрипт на Python (`work/patch32XX.py`): функция `rep(old,new)` с `assert h.count(old)==1`; в конце bump версии.
 3. Bump версии: защити заголовки changelog `<h4>vX.Y.Z</h4>` плейсхолдерами, иначе они тоже перепишутся.
-4. После патча: `node --check` **каждого** JS-`<script>`-блока (в 3.24.46 их 20; всего тегов `<script>` — 23: + 2 `text/plain` (инструкция и `#converter-src` library 1.7) + 1 JSON-состояние; regex `<script>[\s\S]*?</script>`, text/plain и JSON проверяй отдельно). Плохой блок = откат/починка до выдачи.
+4. После патча: `node --check` **каждого** JS-`<script>`-блока (в 3.24.47 их 20; всего тегов `<script>` — 23: + 2 `text/plain` (инструкция и `#converter-src` library 1.7) + 1 JSON-состояние; regex `<script>[\s\S]*?</script>`, text/plain и JSON проверяй отдельно). Плохой блок = откат/починка до выдачи.
 5. Inline-обработчики (`onclick=…`) живут в ГЛОБАльной области; новый код добавляй в хвост ПОСЛЕДНЕГО `<script>` (модуль PLU/дней) и guarded-вызовы (`typeof fn==='function'`).
 6. Не удаляй слои JS регулярками/счётчиком скобок — только точечные якоря или AST (acorn).
-7. Примеры патчей: `work/patch3272.py`, `work/patch3274.py`; сборка конвертера: `work/build_converter.py`.
+7. Примеры патчей: `work/patch3272.py`, `work/patch3274.py`, `work/patch32447.py`; сборка конвертера: `work/build_converter.py`.
 
 ### Надёжные якоря
 `btn-pptx, btn-plan, openPlan, #plan-file, exportPresentation, buildPresentation, capturePanelClean, weekComparisonHTML, getFilteredForComparison, getNetworkCompData, renderDetail, compHTML, matrixTableHTML, tableHTML, agg, aggDetail, aggPlu, dPluHTML, importPlanExcel, activateViewerMode/AnalystMode, buildCatIndex, btn-brk, brkIngest, glueWeeks, planChip, planChipLoss, planFact, planRaw, planScale, planGroup, monthOfWeek, dataMonths, monthKeyOf, exportPlanExcel, renderPeriodComp, weekLabel, weekCanon, isoWeekOf, isoWeekYearOf, wkOrder, wkCmp, wkSort, wkResolve, wkNormTokens, weekRangeMap, migratePlan, PLAN_INPUT_GROUPS, safeSet/safeGet, isSingleWeek, applyFilterState, initFilters, buildMS, refreshMS, mode-modal, main-app, mode-badge, btn-save-dash, sanitizeDashboardClone, buildDashboardSnapshot, addPlanFactSlide, pfMonth/pfRows, tocList, rowKey, applyEmbeddedState, syncEmbeddedState, renderPlan, pf-controls, exportDetailTableToPNG, pluCompHTML/pluSt/pluBuildRows/exportPluCompExcel/rebuildPluCard/setPluDay/setPluDays, compDaysHTML/renderCompDaysBar/refreshCompDaysBar`.
@@ -35,7 +35,7 @@
 - Неделя: единый ключ `W{ww}-{yy}` (`weekCanon`: колонка «Неделя» + год из даты строки, иначе ISO-неделя из даты, Пн–Вс; 3.24.46); сортировки недель — `wkCmp`/`wkSort`, старые числовые ключи нормализуются (`wkResolve`, `applyLibraryData`, БРК). `normalizeCity` убирает «г.»/«город».
 - ШТ = `SoldKg`; чашки кофе = Σ SoldKg где Category==='Кофе', делённые на объекты/дни; `agg()` чашки НЕ считает.
 - Дни сравнения: глобальные `S.compDays` (верхняя панель фильтров, видны при выбранных обеих неделях c-w1/c-w2) действуют на Главную (`compHTML`), УСК (`getNetworkCompData`), ГЕ/КОК/Кофе/Пекарня (`weekComparisonHTML`), значки плана. **Не действуют** на PLU-блок (свои дни по вкладкам `pluSt(px).days`) и на гибкое сравнение периодов.
-- Презентация (раскладка 3.24.35): титул → краткие итоги → 📋 содержание с иконками/цветными номерами/подписями → Главная KPI+динамика+бублик (крупно) → Главная топ-10 отдельным слайдом → объекты → по категориям: KPI+динамика на всю ширину → топ-10 отдельным слайдом → объекты → матрицы → сравнения недель (Пекарня ещё и по штукам) → план-факт → кластеризация → финал с контактом ТУ. Кнопка только при ровно 1 ТУ.
+- Презентация (раскладка 3.24.35 для 1 ТУ; мульти-ТУ адаптация 3.24.47): титул → краткие итоги → 📋 содержание с иконками/цветными номерами/подписями (при `isMultiTU` добавляется «🌐 Сеть (УСК)») → Главная KPI+динамика+бублик (крупно) → Главная топ-10 отдельным слайдом → объекты → по категориям: KPI+динамика на всю ширину → топ-10 отдельным слайдом → объекты → матрицы (при `isMultiTU` и >12 объектах — нативные таблицы ТУ×14 дней `buildNativeMatrixSlides`) → сравнения недель (Пекарня ещё и по штукам; при `isMultiTU` и >12 объектах — нативные таблицы `buildNativeWeekCompSlides`) → план-факт (за выбранный на вкладке месяц/неделю через `getPresentationPlanContext`, при >15 объектах — сводка по ТУ + полная пагинация по 14/слайд) → кластеризация (при >15 объектах — сводка по ТУ + топ-42 `addMultiClusterSlides`) → финал. Кнопка активна для 1 ТУ, нескольких ТУ и «Все ТУ» (`SEL.tu.size !== 1` разрешён с 3.24.47).
 - Ловушка фикстур: аналитик даёт Category «Выпечка», библиотека/вкладки ждут «Пекарня» — в PLU-тесте есть нормализация; это не баг продукта.
 
 ## 3. Отклонено пользователем — НЕ предлагать и НЕ возвращать
@@ -43,7 +43,7 @@ LFL (код паркован в истории, удалён из продукт
 
 ## 4. Среда и тесты
 - `npm install jsdom@24 --no-audit --no-fund` (песочница может стереть node_modules). Запуск из КОРНЯ репозитория: `node work/test_v3268.js` и т.д., или `bash work/run_tests.sh`.
-- Наборы: `test_v3268.js` 13, `test_v3268a.js` 21, `test_v3268b.js` 10, `test_v3268plu.js` 24 (итого 68, переключены на 3.24.35), `test_conv13.js` 26 (конвертер 1.3 + открытие library в эталоне), `test_v32446.js` 53 (актуальный выпуск 3.24.46: канонизация и сортировка недель, демо, library.json со смешанными ключами, пресеты, БРК-склейка, Excel, встроенный конвертер 1.7; ~87 с, фикстура `test/weeks52.xlsx`). Ожидай строку `RESULT pass=N fail=0`.
+- Наборы: `test_v3268.js` 13, `test_v3268a.js` 21, `test_v3268b.js` 10, `test_v3268plu.js` 24 (итого 68, переключены на предыдущий эталон 3.24.35), `test_conv13.js` 26 (конвертер 1.3 + открытие library в 3.24.35), `test_v32446.js` 53 (недели W49-26, демо, library.json со смешанными ключами, пресеты, БРК-склейка, Excel, встроенный конвертер 1.7; ~87 с, фикстура `test/weeks52.xlsx`), `test_v32447.js` 37 (презентация 1 ТУ / 3 ТУ / Все ТУ, слайд План-факт за выбранный месяц/неделю, стресс-тест 12 ТУ / 144 магазина с OOXML-проверкой `.pptx`). Ожидай строку `RESULT pass=N fail=0`.
 - jsdom-обвязка (обязательные стабы): canvas getContext/toDataURL, ResizeObserver, Path2D, localStorage, confirm/prompt/alert, `URL.createObjectURL`, перехват `HTMLAnchorElement.prototype.click` для скачиваний; **`Object.defineProperty(w,'crypto',{value:require('crypto').webcrypto})`** (простое присваивание не работает — getter); **`w.TextEncoder/TextDecoder=require('util')…`** (в jsdom их нет).
 - **Лексические глобальные**: `const S/RAW/CAT_MAP` в классических скриптах НЕ свойства window → обращайся `w.eval('S')`. Function-декларации — на window.
 - jsdom Blob не имеет `.arrayBuffer()` → читай через `FileReader`. `new w.File([nodeBuffer])` работает.
@@ -64,7 +64,7 @@ LFL (код паркован в истории, удалён из продукт
 
 ## 6. Назначение эталона и документация
 1. `cp <версия>.html "исходный код <версия>.txt"`; обнови `work/reference.json` {reference, md5, frozen:true, previous_reference, designated}.
-2. Форкни генератор документации (`work/gen_docs32446.py` — свежий пример, базовый — `work/gen_docs32435.py`): title/header/§20/абзац эталона/инвентарь блоков (23 script-тега)/§22 правки/changelog/строка проверок; новая секция — перед последним `</div>` перед `</body>`; пункт содержания не забудь.
+2. Форкни генератор документации (`work/gen_docs32447.py` — свежий пример, базовый — `work/gen_docs32435.py`): title/header/§20/абзац эталона/инвентарь блоков (23 script-тега)/§22 правки/changelog/строка проверок; новая секция — перед последним `</div>` перед `</body>`; пункт содержания не забудь.
 3. Прежние эталоны и версии байт-в-байт сохраняются.
 
 ## 7. Бэклог (зоны роста, обсуждено, не реализовано)
